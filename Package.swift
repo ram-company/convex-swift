@@ -4,7 +4,7 @@
 import PackageDescription
 
 let binaryTarget: Target = .binaryTarget(
-  name: "ConvexMobileCoreRS",
+  name: "ConvexCoreRS",
   path: "libconvexmobile-rs.xcframework"
 )
 
@@ -29,7 +29,7 @@ let package = Package(
       dependencies: [.target(name: "UniFFI")]),
     .target(
       name: "UniFFI",
-      dependencies: [.target(name: "ConvexMobileCoreRS")],
+      dependencies: [.target(name: "ConvexCoreRS")],
       path: "Sources/UniFFI"),
     .testTarget(
       name: "ConvexMobileTests",

@@ -89,6 +89,7 @@ public class ConvexClient {
   /// - Parameters:
   ///   - name: A value in "module:mutation_name"  format that will be used when calling the backend
   ///   - args: An optional ``Dictionary`` of arguments to be sent to the backend mutation function
+  @discardableResult
   public func mutation<T: Decodable>(_ name: String, with args: [String: ConvexEncodable?]? = nil)
     async throws -> T
   {
@@ -102,10 +103,39 @@ public class ConvexClient {
   /// - Parameters:
   ///   - name: A value in "module:mutation_name"  format that will be used when calling the backend
   ///   - args: An optional ``Dictionary`` of arguments to be sent to the backend mutation function
+  @discardableResult
   public func mutation(_ name: String, with args: [String: ConvexEncodable?]? = nil)
-    async throws
+    async throws -> String?
   {
-    let _: String? = try await mutation(name, with: args)
+    try await callForResult(name: name, args: args, remoteCall: ffiClient.mutation)
+  }
+
+  /// Executes the query with the given `name` and `args` and returns the result.
+  ///
+  /// For queries that don't return a value, prefer calling the version of this method that doesn't return a value.
+  ///
+  /// - Parameters:
+  ///   - name: A value in "module:query_name"  format that will be used when calling the backend
+  ///   - args: An optional ``Dictionary`` of arguments to be sent to the backend query function
+  @discardableResult
+  public func query<T: Decodable>(_ name: String, with args: [String: ConvexEncodable?]? = nil)
+    async throws -> T
+  {
+    try await callForResult(name: name, args: args, remoteCall: ffiClient.query)
+  }
+
+  /// Executes the query with the given `name` and `args` without returning a result.
+  ///
+  /// For queries that return a value, prefer calling the version of this method that returns a ``Decodable`` value.
+  ///
+  /// - Parameters:
+  ///   - name: A value in "module:query_name"  format that will be used when calling the backend
+  ///   - args: An optional ``Dictionary`` of arguments to be sent to the backend query function
+  @discardableResult
+  public func query(_ name: String, with args: [String: ConvexEncodable?]? = nil)
+    async throws -> String?
+  {
+    try await callForResult(name: name, args: args, remoteCall: ffiClient.query)
   }
 
   /// Executes the action with the given `name` and `args` and returns the result.
@@ -115,6 +145,7 @@ public class ConvexClient {
   /// - Parameters:
   ///   - name: A value in "module:mutation_name"  format that will be used when calling the backend
   ///   - args: An optional ``Dictionary`` of arguments to be sent to the backend mutation function
+  @discardableResult
   public func action<T: Decodable>(_ name: String, with args: [String: ConvexEncodable?]? = nil)
     async throws -> T
   {
@@ -128,16 +159,17 @@ public class ConvexClient {
   /// - Parameters:
   ///   - name: A value in "module:mutation_name"  format that will be used when calling the backend
   ///   - args: An optional ``Dictionary`` of arguments to be sent to the backend mutation function
+  @discardableResult
   public func action(_ name: String, with args: [String: ConvexEncodable?]? = nil)
-    async throws
+    async throws -> String?
   {
-    let _: String? = try await action(name, with: args)
+    try await callForResult(name: name, args: args, remoteCall: ffiClient.action)
   }
 
-  /// Common handler for `action` and `mutation` calls.
+  /// Common handler for `action`, `mutation`, and `query` calls.
   ///
-  /// To the client code, both work in a very similar fashion where remote code is invoked and a result is returned. This handler takes care of
-  /// encoding the arguments and decoding the result, whether the call is an `action` or `mutation`.
+  /// To the client code, these work in a very similar fashion where remote code is invoked and a result is returned. This handler takes care of
+  /// encoding the arguments and decoding the result, whether the call is an `action`, `mutation`, or `query`.
   func callForResult<T: Decodable>(
     name: String, args: [String: ConvexEncodable?]? = nil, remoteCall: RemoteCall
   )

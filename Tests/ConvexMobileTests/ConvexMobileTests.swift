@@ -254,6 +254,25 @@ final class ConvexMobileTests: XCTestCase {
     XCTAssertEqual(fakeFfiClient.mutationCalls, ["nullResult"])
   }
 
+  func testQueryRoundTrip() async throws {
+    let fakeFfiClient = FakeMobileConvexClient()
+    let client = ConvexMobile.ConvexClient(ffiClient: fakeFfiClient)
+
+    let message: Message = try await client.query("foo", with: ["anInt": 42])
+
+    XCTAssertEqual(message.id, "the_id")
+    XCTAssertEqual(message.val, 42)
+  }
+
+  func testVoidQuery() async throws {
+    let fakeFfiClient = FakeMobileConvexClient()
+    let client = ConvexMobile.ConvexClient(ffiClient: fakeFfiClient)
+
+    try await client.query("nullResult")
+
+    XCTAssertEqual(fakeFfiClient.queryCalls, ["nullResult"])
+  }
+
   func testActionRoundTrip() async throws {
     let fakeFfiClient = FakeMobileConvexClient()
     let client = ConvexMobile.ConvexClient(ffiClient: fakeFfiClient)
@@ -462,6 +481,7 @@ class FakeMobileConvexClient: UniFFI.MobileConvexClientProtocol {
   var cancellationCount = 0
   var subscriptionArgs: [String: String] = [:]
   var mutationCalls: [String] = []
+  var queryCalls: [String] = []
   var actionCalls: [String] = []
   var auth: String? = nil
   var authProvider: (any AuthTokenProvider)? = nil
@@ -499,7 +519,12 @@ class FakeMobileConvexClient: UniFFI.MobileConvexClientProtocol {
   }
 
   func query(name: String, args: [String: String]) async throws -> String {
-    return "foo"
+    queryCalls.append(name)
+    if name == "nullResult" {
+      return "null"
+    }
+    let receivedConvexInt = args["anInt"]!
+    return "{\"_id\": \"the_id\", \"val\": \(receivedConvexInt), \"extra\": null}"
   }
 
   func setAuth(token: String?) async throws {
